@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thermal-intruder-yolo"
+version = "0.1.0"
+description = "YOLOv8 real-time thermal & low-light intruder detection pipeline with <120ms E2E latency target and async Gemini verification."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "ultralytics>=8.3.0",
+    "opencv-python>=4.9.0",
+    "numpy>=1.26.0,<2.0.0",
+    "pyyaml>=6.0.1",
+    "pillow>=10.2.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-dotenv>=1.0.1",
+    "google-genai>=1.0.0",
+    "onnxruntime-gpu>=1.18.0",
+    "lapx>=0.5.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

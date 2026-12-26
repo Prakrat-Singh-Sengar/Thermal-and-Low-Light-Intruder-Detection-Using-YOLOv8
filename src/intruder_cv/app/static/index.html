@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thermal & Low-Light Intruder Detection</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #172554;
+      color: var(--accent);
+      border: 1px solid #1d4ed8;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .metric-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .metric-label { font-size: 0.75rem; color: var(--muted); }
+    .metric-value { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+    img.stream {
+      width: 100%;
+      border-radius: 8px;
+      background: #020617;
+      border: 1px solid var(--border);
+    }
+    .incident {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .incident:last-child { border-bottom: none; }
+    .incident img {
+      width: 84px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .pill-danger { background: rgba(239,68,68,.15); color: var(--danger); }
+    .pill-warn { background: rgba(245,158,11,.15); color: var(--warn); }
+    .pill-ok { background: rgba(34,197,94,.15); color: var(--ok); }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>YOLOv8 Thermal & Low-Light Intruder Detection</h1>
+    <span class="badge" id="gemini-status">Checking status...</span>
+  </header>
+
+  <section class="metrics">
+    <div class="metric-box"><div class="metric-label">E2E Mean</div><div class="metric-value" id="m-e2e">-- ms</div></div>
+    <div class="metric-box"><div class="metric-label">E2E P95</div><div class="metric-value" id="m-p95">-- ms</div></div>
+    <div class="metric-box"><div class="metric-label">YOLOv8 Infer</div><div class="metric-value" id="m-infer">-- ms</div></div>
+    <div class="metric-box"><div class="metric-label">Preprocess</div><div class="metric-value" id="m-prep">-- ms</div></div>
+    <div class="metric-box"><div class="metric-label">&le;120ms Budget</div><div class="metric-value" id="m-budget">-- %</div></div>
+    <div class="metric-box"><div class="metric-label">Effective FPS</div><div class="metric-value" id="m-fps">--</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h3 style="margin-top:0">Live Surveillance Feed</h3>
+      <img class="stream" id="live-stream" src="/video/cam_01" alt="Live surveillance stream" />
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Incident Alerts (Async Gemini)</h3>
+      <div id="alerts-list" style="max-height:540px; overflow-y:auto;">
+        <p style="color:var(--muted)">Waiting for intrusion events...</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    async function refreshHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        const badge = document.getElementById('gemini-status');
+        badge.textContent = data.gemini_enabled ? 'Gemini Verifier: ACTIVE' : 'Gemini Verifier: LOCAL ONLY';
+        if (data.streams && data.streams.length > 0) {
+          const img = document.getElementById('live-stream');
+          const expected = '/video/' + data.streams[0].id;
+          if (!img.getAttribute('src').endsWith(expected)) img.src = expected;
+        }
+      } catch {}
+    }
+
+    async function refreshMetrics() {
+      try {
+        const res = await fetch('/api/metrics');
+        const { profiler } = await res.json();
+        document.getElementById('m-e2e').textContent = profiler.e2e_mean_ms + ' ms';
+        document.getElementById('m-p95').textContent = profiler.e2e_p95_ms + ' ms';
+        document.getElementById('m-infer').textContent = profiler.infer_mean_ms + ' ms';
+        document.getElementById('m-prep').textContent = profiler.preprocess_mean_ms + ' ms';
+        document.getElementById('m-budget').textContent = profiler.within_budget_pct + ' %';
+        document.getElementById('m-fps').textContent = profiler.effective_fps;
+      } catch {}
+    }
+
+    async function refreshAlerts() {
+      try {
+        const res = await fetch('/api/alerts');
+        const { incidents } = await res.json();
+        const container = document.getElementById('alerts-list');
+        if (!incidents.length) return;
+        container.innerHTML = incidents.slice(0, 20).map(item => {
+          const pillClass = item.status === 'confirmed_intruder' ? 'pill-danger'
+            : item.status === 'possible_false_positive' ? 'pill-ok' : 'pill-warn';
+          const ts = new Date(item.timestamp * 1000).toLocaleTimeString();
+          return `
+            <div class="incident">
+              <img src="${item.snapshot}" alt="alert" />
+              <div>
+                <div><span class="pill ${pillClass}">${item.status || 'alert'}</span> <small style="color:var(--muted)">${ts} &bull; ${item.zone}</small></div>
+                <div style="font-size:0.85rem; margin-top:4px;">${item.summary || 'Intruder detected'}</div>
+                <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">conf: ${item.confidence} | E2E: ${item.e2e_ms} ms</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch {}
+    }
+
+    refreshHealth();
+    setInterval(refreshMetrics, 1000);
+    setInterval(refreshAlerts, 2000);
+  </script>
+</body>
+</html>

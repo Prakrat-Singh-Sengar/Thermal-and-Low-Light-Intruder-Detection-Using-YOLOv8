@@ -1,0 +1,11 @@
+# Unified YOLO Dataset Configuration for Thermal + Low-Light Intruder Detection
+# Target: ~40,000 curated & deduplicated images across LLVIP, FLIR, ExDark, KAIST, and custom clips.
+
+path: ./data/processed/unified_40k
+train: images/train
+val: images/val
+test: images/test
+
+nc: 1
+names:
+  0: intruder

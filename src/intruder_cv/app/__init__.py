@@ -1,0 +1,1 @@
+"""FastAPI live surveillance server and dashboard."""

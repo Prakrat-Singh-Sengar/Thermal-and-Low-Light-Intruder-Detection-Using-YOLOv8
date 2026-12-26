@@ -1,0 +1,60 @@
+# Real-Time Intruder Detection Pipeline Configuration
+# Hardware target: NVIDIA RTX 3050 6GB Laptop GPU (<120 ms end-to-end latency budget)
+
+latency_budget_ms: 120.0
+
+streams:
+  - id: cam_01
+    name: Perimeter Thermal / Night Cam
+    # Use 0 for webcam, path to mp4/avi file, or rtsp://user:pass@ip:554/stream
+    source: "0"
+    modality: low_light # "low_light" | "thermal" | "auto"
+    queue_size: 2       # Small bounded queue drops stale frames to prevent lag buildup
+    target_fps: 30
+    rois:
+      # Normalized polygon coordinates [x, y] in [0.0, 1.0]
+      - name: restricted_zone_1
+        polygon:
+          - [0.10, 0.15]
+          - [0.90, 0.15]
+          - [0.90, 0.95]
+          - [0.10, 0.95]
+
+preprocessing:
+  target_width: 640
+  target_height: 640
+  enable_clahe: true
+  clahe_clip_limit: 2.5
+  clahe_grid_size: 8
+  enable_auto_gamma: true
+  target_mean_luma: 105.0
+  enable_denoise: false   # Keep false for <120ms budget; enable only on extreme sensor noise
+  thermal_clahe_only: true
+
+detector:
+  weights: "models/best.pt" # Trained YOLOv8s FP16 CUDA (18.81 ms E2E on RTX 3050)
+  device: "0"             # "0" for RTX 3050 CUDA, "cpu" fallback
+  half: true              # FP16 acceleration on RTX 3050
+  imgsz: 640
+  conf_threshold: 0.35
+  iou_threshold: 0.45
+  max_det: 50
+  classes: [0]            # Class 0 = intruder (or person in COCO pretrained weights)
+  enable_tracking: true
+  tracker_config: "bytetrack.yaml"
+
+intrusion:
+  cooldown_seconds: 10.0  # Min seconds between alerts for same track/zone
+  min_box_area_ratio: 0.001
+
+gemini_verifier:
+  enabled: true           # Runs asynchronously outside the 120ms detection loop
+  model: "gemini-3.5-flash-lite"
+  max_queue_size: 16
+  timeout_seconds: 10.0
+  output_dir: "alerts"
+
+server:
+  host: "127.0.0.1"
+  port: 8000
+  jpeg_quality: 80

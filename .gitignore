@@ -1,0 +1,62 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables / API keys
+.env
+.env.*
+!.env.example
+
+# Dataset
+data/raw/
+data/staged/
+data/processed/
+
+# Model weights & local paper PDF
+models/*.pt
+models/*.onnx
+models/*.engine
+models/*.crdownload
+models/*.pdf
+
+# Training outputs
+runs/
+logs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Ignore alerts folder
+/alerts/
+
+# Ignore large dataset archives
+/unified_40k.zip
+/unified_40k.tar
+*.tar
+*.tar.gz
+
+# Ignore model weights in root
+/*.pt
+
+# Ignore environment files
+.env
+.env.*
+
+# Keep example environment file
+!.env.example

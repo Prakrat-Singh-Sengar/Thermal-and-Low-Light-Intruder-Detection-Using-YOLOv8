@@ -1,0 +1,29 @@
+# Ultralytics YOLOv8 Training Hyperparameters tuned for Thermal & Low-Light Imagery
+model: yolov8s.pt         # Good accuracy/latency balance (~91% mAP@0.5 target, <15ms on RTX 3050 FP16)
+data: configs/dataset.yaml
+epochs: 80
+imgsz: 640
+batch: 16                 # Use 32 on Colab T4 (15GB); 16 on local RTX 3050 (6GB)
+workers: 4
+optimizer: AdamW
+lr0: 0.002
+lrf: 0.01
+weight_decay: 0.0005
+warmup_epochs: 3.0
+cos_lr: true
+amp: true                 # Mixed precision FP16
+patience: 15
+save_period: 1            # Save checkpoint every epoch for Colab Free resume safety
+
+# Augmentations tailored for low-visibility / thermal / IR surveillance
+hsv_h: 0.01               # Minimal hue shift (thermal/IR palettes are grayscale or fixed LUT)
+hsv_s: 0.4
+hsv_v: 0.55               # Strong brightness/exposure variation for low-light robustness
+degrees: 5.0
+translate: 0.1
+scale: 0.5
+fliplr: 0.5
+mosaic: 0.8
+mixup: 0.1
+copy_paste: 0.1
+close_mosaic: 10
